@@ -6,4 +6,4 @@ async function boot(){
   window.addEventListener('focus',()=>{if(!busy)refresh().catch(console.error)});
  }catch(error){document.getElementById('tasks').replaceChildren();document.getElementById('empty').textContent=loginNotice(error);document.getElementById('sync-info').textContent='Logga in via Mitt konto.';if(error.message==='LOGGA_IN')setTimeout(()=>{location.href='../konto/?next=dagens-prepp'},1800)}
 }
-boot();</script></body></html>
+boot();</script><script defer src="../i18n.js?v=1"></script></body></html>
