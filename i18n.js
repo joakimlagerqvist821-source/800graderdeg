@@ -130,6 +130,9 @@ async function loadPreference(){
  }catch(e){console.warn('Språkinställningen kunde inte hämtas',e)}
 }
 function init(){
+ const mobileStyle=document.createElement('style');
+ mobileStyle.textContent='@media(max-width:600px){header{box-sizing:border-box;min-width:0!important;max-width:100%;gap:8px!important;padding:10px 12px!important}header>strong{display:none!important}header>img{width:72px!important;height:48px!important;max-width:24vw;flex:0 0 auto!important}header>label[data-no-translate]{min-width:0!important;flex:0 1 122px!important;margin-left:auto!important}header #language-choice{width:100%;max-width:100%!important}header>.account{margin-left:auto!important}body{max-width:100%;overflow-x:clip}}';
+ document.head.appendChild(mobileStyle);
  try{const saved=localStorage.getItem(KEY);if(options.some(x=>x[0]===saved))lang=saved}catch{}
  const group=document.createElement('label');group.style.cssText='display:flex;align-items:center;gap:7px;margin-left:auto;font-size:12px;flex-shrink:0;max-width:45%';group.setAttribute('data-no-translate','');
  const select=document.createElement('select');select.id='language-choice';select.setAttribute('aria-label','Språk / Language');select.style.cssText='min-width:0;max-width:100%;border:1px solid #bbb;background:#fff;color:#111;padding:8px 7px;border-radius:8px;font-size:13px;font-weight:600';
