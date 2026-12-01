@@ -1,0 +1,49 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mornay – 800 Grader</title><style>body{font:16px system-ui;margin:0;background:#faf7f2;color:#241d18}header{background:white;padding:15px;border-bottom:1px solid #ddd;display:flex;align-items:center;gap:12px}header img{width:46px}main{max-width:850px;margin:auto;padding:20px}nav{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px}a{color:#a84417}nav a,.card{background:white;padding:15px;border:1px solid #e6d6c8;border-radius:12px;text-decoration:none;color:inherit}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.panel{background:white;border:1px solid #e6d6c8;padding:18px;border-radius:14px;margin:14px 0}.choices{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:10px 0 20px}.choices button{padding:13px 0;border-radius:9px;border:1px solid #b9aea6;background:white;font-size:17px;font-weight:700}.choices button[aria-pressed=true]{background:#b94c17;color:white}.row{display:flex;justify-content:space-between;padding:8px 0}.urgent{border-color:red;background:#fff2f2}button{cursor:pointer}@media(max-width:500px){.grid{grid-template-columns:1fr}}
+/* 800 Grader – ren svartvit profil */
+:root{--ink:#111!important;--muted:#555!important;--paper:#fff!important;--accent:#111!important;--line:#dedede!important}
+html,body{background:#fff!important;color:#111!important}
+header{background:#fff!important;color:#111!important;border-bottom:1px solid #e6e6e6!important}
+header img{filter:none!important;object-fit:contain!important}
+nav a{background:#fff!important;color:#111!important;border-color:#ddd!important}
+.hero{background:#fff!important;color:#111!important;border:1px solid #e6e6e6!important;box-shadow:none!important}
+.hero p,.hero .eyebrow{color:#111!important}
+.hero:after{display:none!important}
+.hero img{filter:none!important}
+.tile,.tile.dark,.card,.panel,.pizza-card{background:#fff!important;color:#111!important;border-color:#ddd!important;box-shadow:none!important}
+.tile p,.tile.dark p,.tile .number,.tile.dark .number,.tile .arrow,.tile.dark .arrow,p,.note,.eyebrow{color:#333!important}
+.pizza-top{background:#fff!important;color:#111!important;border-bottom:1px solid #e5e5e5!important}
+.pizza-top .eyebrow,.pizza-body h3{color:#111!important}
+.choices button[aria-pressed=true]{background:#111!important;color:#fff!important;border-color:#111!important}
+a{color:#111}
+.kitchen-tip{border-left:4px solid #222;background:#f4f4f4;padding:12px 16px;border-radius:4px}.kitchen-tip p{margin:4px 0}.recipe li{margin-bottom:8px}.recipe select{font:inherit;padding:8px}.recipe dl{margin-top:8px}.recipe dd{margin:0;font-weight:650}
+</style></head><body><header><img style="filter:none;width:105px;height:65px;object-fit:contain" src="../bilder/800-logo.svg" alt="800 Grader"><strong>800 Grader · Kökshandboken</strong></header><main><nav><a href="../">Hem</a><a href="../deg/">Deg</a><a href="../pizzor/">Pizzor</a><a href="../prepp/">Prepp</a><a href="../recept/">Recept</a></nav><section class="panel recipe" id="mornay">
+  <h1>Mornay</h1>
+  <label for="mornay-batches">Antal batcher</label>
+  <select id="mornay-batches"><option value="1">1</option><option value="2">2</option></select>
+  <dl>
+    <div class="row"><dt>Mjölk</dt><dd><span data-base="3">3</span> l</dd></div>
+    <div class="row"><dt>Smör</dt><dd><span data-base="300">300</span> g</dd></div>
+    <div class="row"><dt>Mjöl (Tipo 0)</dt><dd><span data-base="150">150</span> g</dd></div>
+    <div class="row"><dt>Cheddar</dt><dd><span data-base="400">400</span> g</dd></div>
+    <div class="row"><dt>Pickle juice</dt><dd><span data-base="20">20</span> g</dd></div>
+    <div class="row"><dt>Salt</dt><dd><span data-base="10">10</span> g</dd></div>
+  </dl>
+  <aside class="kitchen-tip"><strong>Tänk på</strong><p>Mjölken och såsen bränner lätt fast. Rör längs grytans botten hela tiden medan du värmer mjölken och när såsen sjuder.</p></aside>
+  <h2>Gör så här</h2>
+  <ol>
+    <li>Värm mjölken. Smält smöret i en annan gryta.</li>
+    <li>Vispa ner mjölet i smöret och fräs i 1–2 minuter.</li>
+    <li>Vispa ner den varma mjölken lite i taget. Låt sjuda under omrörning tills såsen tjocknar.</li>
+    <li>Ta grytan från värmen. Rör ner riven cheddar tills den smält. Tillsätt pickle juice och salt.</li>
+  </ol>
+</section>
+<a href="./">← Alla recept</a></main><script>
+const batches = document.getElementById('mornay-batches');
+function updateQuantities() {
+  for (const amount of document.querySelectorAll('#mornay [data-base]')) {
+    amount.textContent = Number(amount.dataset.base) * Number(batches.value);
+  }
+}
+batches.addEventListener('change', updateQuantities);
+updateQuantities();
+</script></body></html>
