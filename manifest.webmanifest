@@ -11,9 +11,15 @@
   "lang": "sv",
   "icons": [
     {
-      "src": "/800graderdeg/bilder/app-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/800graderdeg/bilder/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/800graderdeg/bilder/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any"
     }
   ]
