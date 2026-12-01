@@ -15,4 +15,36 @@ nav a{background:#fff!important;color:#111!important;border-color:#ddd!important
 .pizza-top .eyebrow,.pizza-body h3{color:#111!important}
 .choices button[aria-pressed=true]{background:#111!important;color:#fff!important;border-color:#111!important}
 a{color:#111}
-</style></head><body><header><img style="filter:none;width:105px;height:65px;object-fit:contain" src="../bilder/800-logo.svg" alt="800 Grader"><strong>800 Grader · Kökshandboken</strong></header><main><nav><a href="../">Hem</a><a href="../deg/">Deg</a><a href="../pizzor/">Pizzor</a><a href="../prepp/">Prepp</a><a href="../recept/">Recept</a></nav><h1>Recept</h1><p>Exakta mängder och metoder kompletteras senare.</p><section class="panel"><h2>Tomatsås</h2><p>Receptuppgifter inväntas.</p></section><section class="panel"><h2>Picklad röd chili</h2><p>Receptuppgifter inväntas.</p></section><section class="panel"><h2>Pesto</h2><p>Receptuppgifter inväntas.</p></section><section class="panel"><h2>Syrad grädde</h2><p>Receptuppgifter inväntas.</p></section><section class="panel"><h2>Syrad grädde med torkad Karl Johan</h2><p>Receptuppgifter inväntas.</p></section><section class="panel"><h2>Ugnsbakade datterinitomater</h2><p>Receptuppgifter inväntas.</p></section><section class="panel"><h2>Vitlöksolja</h2><p>Receptuppgifter inväntas.</p></section></main></body></html>
+.kitchen-tip{border-left:4px solid #222;background:#f4f4f4;padding:12px 16px;border-radius:4px}.kitchen-tip p{margin:4px 0}.recipe li{margin-bottom:8px}.recipe select{font:inherit;padding:8px}.recipe dl{margin-top:8px}.recipe dd{margin:0;font-weight:650}
+</style></head><body><header><img style="filter:none;width:105px;height:65px;object-fit:contain" src="../bilder/800-logo.svg" alt="800 Grader"><strong>800 Grader · Kökshandboken</strong></header><main><nav><a href="../">Hem</a><a href="../deg/">Deg</a><a href="../pizzor/">Pizzor</a><a href="../prepp/">Prepp</a><a href="../recept/">Recept</a></nav><h1>Recept</h1>
+<section class="panel recipe" id="mornay">
+  <h2>Mornay</h2>
+  <label for="mornay-batches">Antal batcher</label>
+  <select id="mornay-batches"><option value="1">1</option><option value="2">2</option></select>
+  <dl>
+    <div class="row"><dt>Mjölk</dt><dd><span data-base="3">3</span> l</dd></div>
+    <div class="row"><dt>Smör</dt><dd><span data-base="300">300</span> g</dd></div>
+    <div class="row"><dt>Mjöl (Tipo 0)</dt><dd><span data-base="150">150</span> g</dd></div>
+    <div class="row"><dt>Cheddar</dt><dd><span data-base="400">400</span> g</dd></div>
+    <div class="row"><dt>Pickle juice</dt><dd><span data-base="20">20</span> g</dd></div>
+    <div class="row"><dt>Salt</dt><dd><span data-base="10">10</span> g</dd></div>
+  </dl>
+  <aside class="kitchen-tip"><strong>Tänk på</strong><p>Mjölken och såsen bränner lätt fast. Rör längs grytans botten hela tiden medan du värmer mjölken och när såsen sjuder.</p></aside>
+  <h3>Gör så här</h3>
+  <ol>
+    <li>Värm mjölken. Smält smöret i en annan gryta.</li>
+    <li>Vispa ner mjölet i smöret och fräs i 1–2 minuter.</li>
+    <li>Vispa ner den varma mjölken lite i taget. Låt sjuda under omrörning tills såsen tjocknar.</li>
+    <li>Ta grytan från värmen. Rör ner riven cheddar tills den smält. Tillsätt pickle juice och salt.</li>
+  </ol>
+</section>
+<section class="panel"><h2>Tomatsås</h2><p>Receptuppgifter inväntas.</p></section><section class="panel"><h2>Picklad röd chili</h2><p>Receptuppgifter inväntas.</p></section><section class="panel"><h2>Pesto</h2><p>Receptuppgifter inväntas.</p></section><section class="panel"><h2>Syrad grädde</h2><p>Receptuppgifter inväntas.</p></section><section class="panel"><h2>Syrad grädde med torkad Karl Johan</h2><p>Receptuppgifter inväntas.</p></section><section class="panel"><h2>Ugnsbakade datterinitomater</h2><p>Receptuppgifter inväntas.</p></section><section class="panel"><h2>Vitlöksolja</h2><p>Receptuppgifter inväntas.</p></section></main><script>
+const batches = document.getElementById('mornay-batches');
+function updateQuantities() {
+  for (const amount of document.querySelectorAll('#mornay [data-base]')) {
+    amount.textContent = Number(amount.dataset.base) * Number(batches.value);
+  }
+}
+batches.addEventListener('change', updateQuantities);
+updateQuantities();
+</script></body></html>
