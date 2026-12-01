@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff"><title>Personal · 800 Grader</title><link rel="icon" href="../bilder/800-logo.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{border-bottom:1px solid #e6e6e6;padding:14px 20px;display:flex;align-items:center;gap:14px}
+header img{width:85px;height:53px;object-fit:contain}header strong{font-size:13px}
+main{max-width:860px;margin:auto;padding:28px 18px 70px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}nav a{font-size:13px;text-decoration:none;color:#111;padding:9px 13px;border:1px solid #ddd;border-radius:22px}
+h1{font-size:clamp(30px,5vw,43px);letter-spacing:-.04em;margin:0 0 8px}h2{font-size:21px;margin:0 0 12px}
+p{color:#555;line-height:1.55}.panel{padding:21px;border:1px solid #ddd;border-radius:15px;margin-top:18px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:9px}
+input[type=email]{font:inherit;width:min(100%,390px);padding:13px;border:1px solid #aaa;border-radius:9px}
+button{font:inherit;border:1px solid #111;border-radius:9px;background:#111;color:#fff;padding:12px 16px;cursor:pointer}
+button.secondary{color:#111;background:#fff}button:disabled{opacity:.55;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.person{display:flex;justify-content:space-between;gap:15px;align-items:center;border-bottom:1px solid #e8e8e8;padding:16px 0}.person:last-child{border-bottom:0}
+.email{font-weight:600;overflow-wrap:anywhere}.sub{font-size:13px;color:#666;margin-top:5px}.tag{border:1px solid #bbb;border-radius:20px;padding:4px 10px;font-size:12px;display:inline-block;margin-top:6px}
+.notice{font-size:13px;color:#555}.message{margin:14px 0;white-space:pre-wrap;font-size:14px}.error{color:#a41616}
+@media(max-width:600px){.person{align-items:flex-start;flex-direction:column}.person button{width:100%}}
+[hidden]{display:none!important}
+</style></head>
+<body><header><img src="../bilder/800-logo.svg" alt="800 Grader"><strong>Kökshandboken · Administration</strong></header>
+<main><nav><a href="../">Hem</a><a href="../konto/">Mitt konto</a><a href="../prepp/">Prepp</a></nav>
+<h1>Personal</h1><p>Bjud in godkända medarbetare och hantera åtkomst till 800 Grader.</p>
+<div id="checking" class="panel"><p>Kontrollerar inloggning och behörighet…</p></div>
+<div id="no-access" class="panel" hidden><h2>Åtkomst saknas</h2><p id="no-access-message">Du behöver vara inloggad som administratör.</p><a href="../konto/" style="color:#111">Gå till inloggningen</a></div>
+<div id="admin" hidden>
+<section class="panel"><h2>Bjud in medarbetare</h2>
+<p class="notice">Medarbetaren får ett mejl och väljer själv lösenord. Nya konton får behörigheten <strong>Medarbetare</strong>.</p>
+<form id="invite-form"><label for="email">Medarbetarens e-postadress</label><div class="row"><input id="email" name="email" type="email" autocomplete="off" placeholder="namn@exempel.se" required><button id="invite-button" type="submit">Skicka inbjudan</button></div></form>
+<p id="invite-status" class="message" role="status" aria-live="polite"></p>
+</section>
+<section class="panel"><div class="row" style="justify-content:space-between"><h2>Medarbetare</h2><button class="secondary" id="refresh" type="button">Uppdatera</button></div>
+<p class="notice">Inaktiverade medarbetare förlorar åtkomst till skyddad data. De kan aktiveras igen senare.</p>
+<div id="people" aria-live="polite"><p>Laddar medarbetare…</p></div><p id="list-status" class="message" role="status"></p></section>
+<p class="notice">Den här funktionen skyddar personalhantering och åtkomst i Supabase. Övriga befintliga appdelar blir inloggningsskyddade i ett senare steg.</p>
+</div></main>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.58.0';
+const sb=createClient('https://rqsnikwztvdkkzgzhjnc.supabase.co','sb_publishable_HSbjnpo0bxgl35sWqq2c8A_2iSDEbh4',{auth:{persistSession:true,autoRefreshToken:true}});
+const $=id=>document.getElementById(id);
+function errorMessage(error){if(!error)return 'Okänt fel.';return error.message||String(error)}
+async function begin(){
+  try{
+    const {data:{user},error:userError}=await sb.auth.getUser();
+    if(userError||!user){deny('Logga in med ditt administratörskonto för att fortsätta.');return}
+    const {data:staff,error:roleError}=await sb.from('staff_members').select('role,active').eq('user_id',user.id).maybeSingle();
+    if(roleError){deny('Kunde inte kontrollera behörigheten. Kontrollera anslutningen och försök igen.');return}
+    if(!staff?.active||staff.role!=='admin'){deny('Endast administratören får hantera personal.');return}
+    $('checking').hidden=true;$('admin').hidden=false;await list();
+  }catch(e){deny('Kunde inte starta administratörssidan: '+errorMessage(e))}
+}
+function deny(msg){$('checking').hidden=true;$('admin').hidden=true;$('no-access-message').textContent=msg;$('no-access').hidden=false}
+async function list(){
+  $('list-status').textContent='';
+  const {data,error}=await sb.from('staff_members').select('id,email,role,active,user_id,created_at').order('created_at',{ascending:true});
+  if(error){$('people').textContent='Kunde inte läsa personalen.';$('list-status').textContent=errorMessage(error);return}
+  const box=$('people');box.replaceChildren();
+  if(!data?.length){box.textContent='Inga medarbetare tillagda.';return}
+  for(const person of data){
+    const row=document.createElement('div');row.className='person';
+    const info=document.createElement('div');const title=document.createElement('div');title.className='email';title.textContent=person.email;info.append(title);
+    const status=document.createElement('div');status.className='tag';status.textContent=person.role==='admin'?'Administratör':person.active?'Aktiv':'Inaktiverad';info.append(status);
+    if(person.role!=='admin'){const detail=document.createElement('div');detail.className='sub';detail.textContent=person.user_id?'Konto registrerat / inbjudet':'Väntar på kontoregistrering';info.append(detail)}
+    row.append(info);
+    if(person.role==='staff'){
+      const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=person.active?'Inaktivera':'Aktivera';
+      button.onclick=async()=>{
+        const action=person.active?'inaktivera':'aktivera';
+        if(!confirm('Vill du '+action+' åtkomsten för '+person.email+'?'))return;
+        button.disabled=true;$('list-status').textContent='Sparar ändring…';
+        const {data:updated,error:saveError}=await sb.from('staff_members').update({active:!person.active}).eq('id',person.id).eq('role','staff').select('id');
+        if(saveError||!updated?.length){$('list-status').textContent='Det gick inte att ändra behörigheten. '+errorMessage(saveError);button.disabled=false;return}
+        await list();$('list-status').textContent='Åtkomst uppdaterad.';
+      };
+      row.append(button);
+    }
+    box.append(row);
+  }
+}
+$('refresh').onclick=list;
+$('invite-form').onsubmit=async e=>{
+  e.preventDefault();const email=$('email').value.trim().toLowerCase();if(!email)return;
+  const btn=$('invite-button');btn.disabled=true;$('invite-status').textContent='Skickar inbjudan…';$('invite-status').className='message';
+  try{
+    const {data,error}=await sb.functions.invoke('invite-staff',{body:{email}});
+    if(error){
+      let detail='Kunde inte skicka inbjudan.';
+      try{const parsed=await error.context?.json();if(parsed?.error)detail=parsed.error}catch{}
+      throw new Error(detail);
+    }
+    if(!data?.ok)throw new Error(data?.error||'Inbjudan kunde inte bekräftas.');
+    $('invite-status').textContent='Inbjudan skickad till '+email+'.';$('email').value='';await list();
+  }catch(err){$('invite-status').className='message error';$('invite-status').textContent=errorMessage(err)}
+  finally{btn.disabled=false}
+};
+begin();
+</script></body></html>
