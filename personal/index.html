@@ -17,9 +17,9 @@ button.secondary{color:#111;background:#fff}button:disabled{opacity:.55;cursor:n
 .notice{font-size:13px;color:#555}.message{margin:14px 0;white-space:pre-wrap;font-size:14px}.error{color:#a41616}
 @media(max-width:600px){.person{align-items:flex-start;flex-direction:column}.person button{width:100%}}
 [hidden]{display:none!important}
-</style></head>
-<body><header><img src="../bilder/800-logo.svg" alt="800 Grader"><strong>Kökshandboken · Administration</strong></header>
-<main><nav><a href="../">Hem</a><a href="../konto/">Mitt konto</a><a href="../prepp/">Prepp</a></nav>
+</style><link rel="stylesheet" href="../app-shell.css?v=1"></head>
+<body><header class="app-header"><a class="app-logo" href="../" aria-label="800 Grader – startsida"><img src="../bilder/800-logo.svg" alt="800 Grader"></a><a class="app-account" href="../konto/">Mitt konto</a></header>
+<main><nav class="app-nav" aria-label="Huvudmeny"><a href="../">Hem</a><a href="../deg/">Deg</a><a href="../pizzor/">Pizzor</a><a href="../prepp/">Prepp</a><a href="../recept/">Recept</a></nav>
 <h1>Personal</h1><p>Bjud in godkända medarbetare och hantera åtkomst till 800 Grader.</p>
 <div id="checking" class="panel"><p>Kontrollerar inloggning och behörighet…</p></div>
 <div id="no-access" class="panel" hidden><h2>Åtkomst saknas</h2><p id="no-access-message">Du behöver vara inloggad som administratör.</p><a href="../konto/" style="color:#111">Gå till inloggningen</a></div>
