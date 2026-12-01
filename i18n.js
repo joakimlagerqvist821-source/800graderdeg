@@ -26,7 +26,7 @@ it:{
 'Bjud in godkända medarbetare och hantera åtkomst till 800 Grader.':'Invita il personale autorizzato e gestisci l’accesso a 800 Grader.','Kontrollerar inloggning och behörighet…':'Verifica di accesso e autorizzazioni…','Åtkomst saknas':'Accesso negato','Du behöver vara inloggad som administratör.':'Devi accedere come amministratore.','Gå till inloggningen':'Vai all’accesso','Bjud in medarbetare':'Invita personale','Medarbetarens e-postadress':'Email del dipendente','Skicka inbjudan':'Invia invito','Medarbetare':'Personale','Uppdatera':'Aggiorna','Inaktiverade medarbetare förlorar åtkomst till skyddad data. De kan aktiveras igen senare.':'Il personale disattivato perde l’accesso ai dati protetti. Puoi riattivarlo in seguito.','Laddar medarbetare…':'Caricamento personale…','Aktiv':'Attivo','Inaktiverad':'Disattivato','Inaktivera':'Disattiva','Aktivera':'Attiva','Ta bort':'Rimuovi','Konto registrerat / inbjudet':'Account registrato / invitato','Väntar på kontoregistrering':'In attesa di registrazione','Mängd':'Quantità','Akut – lägg överst':'Urgente – metti in cima','Akut':'Urgente','Fulla GN 1/2':'GN 1/2 pieni','Fulla GN 1/3':'GN 1/3 pieni','Tomatburkar att bereda:':'Barattoli di pomodoro da preparare:','Lagermål (preliminärt)':'Obiettivo scorte (provvisorio)','Egen enhet':'Unità personalizzata','Använd senast:':'Usa l’ultimo valore:','Inga pizzor markerade':'Nessuna pizza selezionata','Välj aktuella pizzor under Pizzor.':'Seleziona le pizze attuali nella sezione Pizze.','Inga medarbetare tillagda.':'Nessun dipendente aggiunto.','Sparar i gemensamma listan…':'Salvataggio nella lista condivisa…','Sparar ändring…':'Salvataggio modifiche…','Åtkomst uppdaterad.':'Accesso aggiornato.','Loggar in…':'Accesso in corso…'
 }
 };
-const originalText=new WeakMap(),originalAttr=new WeakMap();
+const originalText=new WeakMap(),lastRendered=new WeakMap(),originalAttr=new WeakMap(),lastAttr=new WeakMap();
 let lang='sv',observer=null,busy=false;
 const excluded='.ingredient-name,.task-name,#pizza-names,.email,#identity,.pizza-name,.price,[data-no-translate],code,.recipe-link';
 function preserve(node){let el=node.parentElement;return !!(el&&el.closest(excluded));}
@@ -49,10 +49,10 @@ function translateText(node){
  if(!node.parentElement||preserve(node))return;
  let source=originalText.get(node);
  const current=node.nodeValue||'';
- if(source===undefined||current!==dynamic(source)){source=current;originalText.set(node,source)}
+ if(source===undefined||current!==lastRendered.get(node)){source=current;originalText.set(node,source)}
  const match=/^(\\s*)([\\s\\S]*?)(\\s*)$/.exec(source);if(!match)return;
  const target=match[1]+dynamic(match[2])+match[3];
- if(node.nodeValue!==target)node.nodeValue=target;
+ if(node.nodeValue!==target)node.nodeValue=target;lastRendered.set(node,target);
 }
 function translateAttrs(el){
  if(el.closest(excluded))return;
@@ -60,8 +60,8 @@ function translateAttrs(el){
   if(!el.hasAttribute(attr))continue;
   const key=attr+'|'+el.tagName;
   let cache=originalAttr.get(el);if(!cache){cache={};originalAttr.set(el,cache)}
-  const value=el.getAttribute(attr);if(!(key in cache)||value!==dynamic(cache[key]))cache[key]=value;
-  const target=dynamic(cache[key]);if(target!==value)el.setAttribute(attr,target);
+  const value=el.getAttribute(attr);let last=lastAttr.get(el);if(!last){last={};lastAttr.set(el,last)}if(!(key in cache)||value!==last[key])cache[key]=value;
+  const target=dynamic(cache[key]);if(target!==value)el.setAttribute(attr,target);last[key]=target;
  }
 }
 function walk(root){
