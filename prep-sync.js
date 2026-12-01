@@ -34,3 +34,19 @@ export function loginNotice(error){
  if(error?.message==='SAKNAR_BEHORIGHET')return 'Ditt konto saknar aktiv personalbehörighet.';
  return 'Kunde inte ansluta till den gemensamma prepplistan. Kontrollera internetanslutningen och försök igen.';
 }
+export const DEFAULT_PIZZAS=['margherita','pepperoni','cavolo-nero','chili-cheese'];
+export async function fetchActivePizzaIds(){
+ const {data,error}=await db.from('kitchen_settings').select('value').eq('id','active_pizzas').single();
+ if(error)throw error;
+ if(!Array.isArray(data.value))throw new Error('Ogiltigt pizzaval från databasen.');
+ return data.value;
+}
+export async function updateActivePizzaIds(ids){
+ if(!signedInUser)await requireStaff();
+ const {data,error}=await db.from('staff_members').select('role,active').eq('user_id',signedInUser.id).single();
+ if(error||data?.role!=='admin'||!data.active)throw new Error('Endast administratören kan ändra aktuella pizzor.');
+ if(!Array.isArray(ids)||ids.length>4||ids.length<2||new Set(ids).size!==ids.length||!ids.includes('margherita')||!ids.includes('pepperoni'))
+   throw new Error('Ogiltigt pizzaval.');
+ const {error:saveError}=await db.from('kitchen_settings').update({value:ids,updated_at:new Date().toISOString(),updated_by:signedInUser.id}).eq('id','active_pizzas');
+ if(saveError)throw saveError;
+}
