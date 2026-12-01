@@ -11,7 +11,7 @@
   "lang": "sv",
   "icons": [
     {
-      "src": "/800graderdeg/bilder/800-logo.svg",
+      "src": "/800graderdeg/bilder/app-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
