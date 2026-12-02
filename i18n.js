@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 const KEY='800-language-v1';
-const options=[['sv','Svenska'],['en','English'],['fa','فارسی'],['it','Italiano']];
+const options=[['sv','Svenska'],['en','English'],['fa','فارسی'],['it','Italiano'],['is','Íslenska']];
 const dictionaries={
 en:{
 'Hem':'Home','Mitt konto':'My account','Dagens prepp':'Today’s prep','Morgondagens prepp':'Tomorrow’s prep','Skapa prepplista':'Create prep list','Pizzor':'Pizzas','Recept':'Recipes','Deg':'Dough','Prepp':'Prep','Personal':'Staff','Kökshandboken':'Kitchen handbook',
@@ -52,6 +52,103 @@ it:{
 "Fast pizza":"Pizza fissa",
 "Markera som aktuell":"Seleziona come attuale"
 }
+,is:{
+ "Hem": "Heim",
+ "Mitt konto": "Minn aðgangur",
+ "Dagens prepp": "Undirbúningur dagsins",
+ "Morgondagens prepp": "Undirbúningur morgundagsins",
+ "Skapa prepplista": "Búa til undirbúningslista",
+ "Pizzor": "Pizzur",
+ "Recept": "Uppskriftir",
+ "Deg": "Deig",
+ "Prepp": "Undirbúningur",
+ "Personal": "Starfsfólk",
+ "Kökshandboken": "Handbók eldhússins",
+ "Öppna dagens arbetslista": "Opna verkefnalista dagsins",
+ "Ingen lista publicerad för idag": "Enginn listi birtur fyrir daginn í dag",
+ "Logga in via Mitt konto för att se prepplistan.": "Skráðu þig inn á Minn aðgangur til að sjá undirbúningslistann.",
+ "Kan inte visa gemensam status just nu.": "Ekki er hægt að sýna sameiginlega stöðu núna.",
+ "Temperaturer, tider och degblandning": "Hitastig, tímasetningar og deigblöndun",
+ "Ingredienser och montering": "Hráefni og samsetning",
+ "Lager, kantiner och morgondagens mål": "Birgðir, bakkar og markmið morgundagsins",
+ "Såser och beredningar": "Sósur og undirbúningur",
+ "Inventera på kvällen och publicera listan för nästa dag.": "Taktu birgðastöðu um kvöldið og birtu lista fyrir næsta dag.",
+ "Ingredienser från aktuella pizzor": "Hráefni í pizzum á matseðli",
+ "Ändra aktuella pizzor": "Breyta pizzum á matseðli",
+ "Övrig prepp": "Annar undirbúningur",
+ "Lägg till arbetsuppgifter för morgondagen, en per rad.": "Bættu við verkefnum fyrir morgundaginn, einu í hverja línu.",
+ "+ Lägg till uppgift": "+ Bæta við verkefni",
+ "Kontrollera morgondagens lista": "Yfirfara lista morgundagsins",
+ "Bekräfta och publicera": "Staðfesta og birta",
+ "Tillbaka och ändra": "Til baka og breyta",
+ "Publicera morgondagens lista": "Birta lista morgundagsins",
+ "Spara utkast": "Vista drög",
+ "Ansluter till gemensamma prepplistor…": "Tengist sameiginlegum undirbúningslistum…",
+ "Importera tidigare listor från den här enheten": "Flytja inn eldri lista úr þessu tæki",
+ "Ingen publicerad lista": "Enginn birtur listi",
+ "Ej publicerad": "Ekki birt",
+ "Pågår": "Í vinnslu",
+ "Klart": "Lokið",
+ "Listan skapas kvällen före under Prepp.": "Listinn er búinn til kvöldið áður undir Undirbúningur.",
+ "Inga uppgifter att utföra.": "Engin verkefni til að vinna.",
+ "Prepplista": "Undirbúningslisti",
+ "Personalkonto": "Starfsmannaaðgangur",
+ "Logga in med din godkända e-postadress. Har du fått en inbjudan? Öppna länken i mejlet för att välja ditt lösenord.": "Skráðu þig inn með samþykktu netfangi. Ef þú hefur fengið boð skaltu opna hlekkinn í tölvupóstinum til að velja lykilorð.",
+ "E-postadress": "Netfang",
+ "Lösenord": "Lykilorð",
+ "Logga in": "Skrá inn",
+ "Glömt lösenord?": "Gleymt lykilorð?",
+ "Välj ditt lösenord": "Veldu lykilorð",
+ "Välj ett personligt lösenord för ditt konto.": "Veldu lykilorð fyrir aðganginn þinn.",
+ "Nytt lösenord": "Nýtt lykilorð",
+ "Upprepa lösenord": "Endurtaktu lykilorð",
+ "Spara lösenord": "Vista lykilorð",
+ "Inloggad": "Innskráð(ur)",
+ "Logga ut": "Skrá út",
+ "Administratör": "Stjórnandi",
+ "Medarbetare": "Starfsfólk",
+ "Hantera personal →": "Umsjón með starfsfólki →",
+ "Tillbaka till startsidan": "Til baka á forsíðu",
+ "Bjud in godkända medarbetare och hantera åtkomst till 800 Grader.": "Bjóddu starfsfólki og stýrðu aðgangi að 800 Grader.",
+ "Kontrollerar inloggning och behörighet…": "Athuga innskráningu og heimildir…",
+ "Åtkomst saknas": "Enginn aðgangur",
+ "Du behöver vara inloggad som administratör.": "Þú þarft að vera skráð(ur) inn sem stjórnandi.",
+ "Gå till inloggningen": "Fara í innskráningu",
+ "Bjud in medarbetare": "Bjóða starfsmanni",
+ "Medarbetarens e-postadress": "Netfang starfsmanns",
+ "Skicka inbjudan": "Senda boð",
+ "Uppdatera": "Uppfæra",
+ "Laddar medarbetare…": "Hleð starfsmönnum…",
+ "Aktiv": "Virkt",
+ "Inaktiverad": "Óvirkt",
+ "Inaktivera": "Gera óvirkt",
+ "Aktivera": "Virkja",
+ "Ta bort": "Fjarlægja",
+ "Konto registrerat / inbjudet": "Aðgangur skráður / boð sent",
+ "Väntar på kontoregistrering": "Bíður eftir stofnun aðgangs",
+ "Mängd": "Magn",
+ "Akut – lägg överst": "Brýnt – setja efst",
+ "Akut": "Brýnt",
+ "Fulla GN 1/2": "Fullir GN 1/2 bakkar",
+ "Fulla GN 1/3": "Fullir GN 1/3 bakkar",
+ "Tomatburkar att bereda:": "Tómatdósir til undirbúnings:",
+ "Lagermål (preliminärt)": "Birgðamarkmið (til bráðabirgða)",
+ "Egen enhet": "Eigin eining",
+ "Använd senast:": "Síðast notað:",
+ "Inga pizzor markerade": "Engar pizzur valdar",
+ "Välj aktuella pizzor under Pizzor.": "Veldu pizzur undir Pizzur.",
+ "Inga medarbetare tillagda.": "Engum starfsmönnum hefur verið bætt við.",
+ "Sparar i gemensamma listan…": "Vista á sameiginlegum lista…",
+ "Sparar ändring…": "Vista breytingu…",
+ "Åtkomst uppdaterad.": "Aðgangur uppfærður.",
+ "Loggar in…": "Skrái inn…",
+ "Övriga pizzor – byt meny": "Aðrar pizzur – breyta matseðli",
+ "Alltid på menyn": "Alltaf á matseðli",
+ "Aktuell pizza": "Pizza á matseðli",
+ "Ej aktuell": "Ekki á matseðli",
+ "Fast pizza": "Föst pizza",
+ "Markera som aktuell": "Velja á matseðil"
+}
 };
 const originalText=new WeakMap(),lastRendered=new WeakMap(),originalAttr=new WeakMap(),lastAttr=new WeakMap();
 let lang='sv',observer=null,busy=false;
@@ -62,12 +159,12 @@ function dynamic(value){
  if(dict[value])return dict[value];
  if(lang==='sv')return value;
  const r=[
- [/^(\d+) av (\d+) klara$/,lang==='en'?'$1 of $2 completed':lang==='fa'?'$1 از $2 انجام‌شده':'$1 di $2 completati'],
- [/^(\d+) uppgifter$/,lang==='en'?'$1 tasks':lang==='fa'?'$1 کار':'$1 attività'],
- [/^(\d+) av 4 pizzor aktuella$/,lang==='en'?'$1 of 4 current pizzas':lang==='fa'?'$1 از 4 پیتزای فعلی':'$1 di 4 pizze attuali'],
- [/^För (.+)$/,lang==='en'?'For $1':lang==='fa'?'برای $1':'Per $1'],
- [/^(\d+) uppgifter för (.+)$/,lang==='en'?'$1 tasks for $2':lang==='fa'?'$1 کار برای $2':'$1 attività per $2'],
- [/^(\d+) ingrediens\(er\) saknar mängd\. Du kan ändå publicera\.$/,lang==='en'?'$1 ingredient(s) have no quantity. You can still publish.':lang==='fa'?'$1 مورد بدون مقدار است. همچنان می‌توانید منتشر کنید.':'$1 ingredienti senza quantità. Puoi comunque pubblicare.']
+ [/^(\d+) av (\d+) klara$/,lang==='en'?'$1 of $2 completed':lang==='fa'?'$1 از $2 انجام‌شده':lang==='is'?'$1 af $2 lokið':'$1 di $2 completati'],
+ [/^(\d+) uppgifter$/,lang==='en'?'$1 tasks':lang==='fa'?'$1 کار':lang==='is'?'$1 verkefni':'$1 attività'],
+ [/^(\d+) av 4 pizzor aktuella$/,lang==='en'?'$1 of 4 current pizzas':lang==='fa'?'$1 از 4 پیتزای فعلی':lang==='is'?'$1 af 4 pizzum á matseðli':'$1 di 4 pizze attuali'],
+ [/^För (.+)$/,lang==='en'?'For $1':lang==='fa'?'برای $1':lang==='is'?'Fyrir $1':'Per $1'],
+ [/^(\d+) uppgifter för (.+)$/,lang==='en'?'$1 tasks for $2':lang==='fa'?'$1 کار برای $2':lang==='is'?'$1 verkefni fyrir $2':'$1 attività per $2'],
+ [/^(\d+) ingrediens\(er\) saknar mängd\. Du kan ändå publicera\.$/,lang==='en'?'$1 ingredient(s) have no quantity. You can still publish.':lang==='fa'?'$1 مورد بدون مقدار است. همچنان می‌توانید منتشر کنید.':lang==='is'?'$1 hráefni vantar magn. Þú getur samt birt listann.':'$1 ingredienti senza quantità. Puoi comunque pubblicare.']
  ];
  for(const [re,repl] of r)if(re.test(value))return value.replace(re,repl);
  return value;
