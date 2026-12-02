@@ -23,7 +23,7 @@ function allergenSection(p){
  const info=assessments[p.id];const wrap=document.createElement('section');wrap.className='allergen-area';
  const title=document.createElement('h3');title.textContent='Allergener';wrap.append(title);
  const status=document.createElement('p');status.className='allergen-status'+(info?.reviewed?' reviewed':' unreviewed');
- status.textContent=info?.reviewed?'Kontrollerad allergeninformation':'Ej kontrollerad – verifiera mot råvarornas produktblad';
+ status.textContent=info?.reviewed?'Kontrollerad allergeninformation':isAdmin?'Ej kontrollerad – verifiera mot råvarornas produktblad':'Allergeninformation ej kontrollerad – fråga ansvarig';
  wrap.append(status);
  if(info?.reviewed){
   const shown=document.createElement('p');shown.className='allergen-list';
