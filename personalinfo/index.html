@@ -1,0 +1,47 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Personalinformation · 800 Grader</title><link rel="stylesheet" href="../app-shell.css?v=1"><style>
+body{margin:0;background:#fff;color:#111;font:16px system-ui}main{max-width:950px;margin:auto;padding:20px 16px 75px}h1{font-size:clamp(28px,5vw,40px)}h2{font-size:20px}p{line-height:1.55}.muted{color:#555}.notice{padding:10px 14px;border-left:3px solid #444;background:#f4f4f4;font-size:13px}.groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}.group,.editor{border:1px solid #ddd;border-radius:14px;padding:17px}.entry{border-top:1px solid #eee;padding:13px 0}.entry strong{display:block}.entry p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}.entry a{color:inherit}.entry button{margin:7px 7px 0 0}.editor{margin-top:24px}form{display:grid;gap:12px}label{display:grid;gap:5px;font-weight:650}input,select,textarea{width:100%;padding:10px;border:1px solid #aaa;border-radius:8px;font:inherit;background:#fff;color:#111}textarea{min-height:90px}button{padding:9px 13px;border:1px solid #111;background:#fff;color:#111;border-radius:8px;cursor:pointer}button[type=submit]{background:#111;color:#fff}.status{font-size:13px;color:#555}@media(max-width:650px){.groups{grid-template-columns:1fr}}
+</style><style>html:not(.staff-authorized) main{visibility:hidden!important}</style></head><body>
+<header class="app-header"><a class="app-logo" href="../" aria-label="800 Grader – startsida"><img src="../bilder/800-logo.svg" alt="800 Grader"></a><a class="app-account" href="../konto/">Mitt konto</a></header><main><nav class="app-nav" aria-label="Huvudmeny"><a href="../">Hem</a><a href="../deg/">Deg</a><a href="../pizzor/">Pizzor</a><a href="../prepp/">Prepp</a><a href="../recept/">Recept</a></nav>
+<h1>Personalinformation</h1><p class="muted">Viktiga nummer, teknik och praktiska instruktioner för personalen.</p>
+<p class="notice">Spara inte kassakoder, larmkoder, lösenord eller andra hemliga inloggningsuppgifter på denna sida.</p>
+<p class="status" id="status" role="status">Hämtar information…</p>
+<div class="groups" id="groups">
+<section class="group" data-cat="contacts"><h2>Viktiga telefonnummer</h2><div class="items"></div></section>
+<section class="group" data-cat="wifi"><h2>Wi-Fi och teknik</h2><div class="items"></div></section>
+<section class="group" data-cat="pos"><h2>Kassasystem och betalningar</h2><div class="items"></div></section>
+<section class="group" data-cat="operations"><h2>Drift och akuta rutiner</h2><div class="items"></div></section></div>
+<section class="editor" id="editor-box" hidden><h2 id="editor-heading">Lägg till information</h2><form id="editor">
+<label>Kategori<select name="category"><option value="contacts">Viktiga telefonnummer</option><option value="wifi">Wi-Fi och teknik</option><option value="pos">Kassasystem och betalningar</option><option value="operations">Drift och akuta rutiner</option></select></label>
+<label>Rubrik<input name="title" maxlength="120" required></label>
+<label>Information (inga hemliga koder)<textarea name="details" maxlength="2000"></textarea></label>
+<label>Telefonnummer (valfritt)<input name="phone" type="tel" maxlength="60"></label>
+<div><button type="submit" id="save">Spara</button> <button type="button" id="cancel">Avbryt</button></div></form></section>
+</main><script type="module">
+import {db,requireStaff} from '../prep-sync.js';
+let admin=false,rows=[],editing=null;
+const status=document.getElementById('status'),form=document.getElementById('editor'),box=document.getElementById('editor-box');
+const message=s=>{status.textContent=s},safePhone=s=>/^[+0-9 ()-]{3,60}$/.test(s);
+function draw(){
+ for(const section of document.querySelectorAll('.group')){
+  const holder=section.querySelector('.items');holder.replaceChildren();
+  const items=rows.filter(x=>x.category===section.dataset.cat);
+  if(!items.length){const p=document.createElement('p');p.className='muted';p.textContent='Ingen information tillagd ännu.';holder.append(p)}
+  for(const item of items){
+   const el=document.createElement('article');el.className='entry';
+   const title=document.createElement('strong');title.textContent=item.title;el.append(title);
+   if(item.details){const p=document.createElement('p');p.textContent=item.details;el.append(p)}
+   if(item.phone){const p=document.createElement('p');if(safePhone(item.phone)){const a=document.createElement('a');a.href='tel:'+item.phone.replace(/[^+0-9]/g,'');a.textContent=item.phone;p.append(a)}else p.textContent=item.phone;el.append(p)}
+   if(admin){const edit=document.createElement('button');edit.textContent='Redigera';edit.onclick=()=>{editing=item.id;for(const k of ['category','title','details','phone'])form.elements[k].value=item[k];document.getElementById('editor-heading').textContent='Redigera information';box.scrollIntoView({behavior:'smooth'})};el.append(edit);
+   const del=document.createElement('button');del.textContent='Ta bort';del.onclick=async()=>{if(!confirm('Ta bort informationen?'))return;const {error}=await db.from('staff_information').delete().eq('id',item.id);if(error)message(error.message);else await load()};el.append(del)}
+   holder.append(el);
+  }
+ }
+}
+async function load(){const {data,error}=await db.from('staff_information').select('id,category,title,details,phone,position').order('position').order('title');if(error)throw error;rows=data||[];draw()}
+function reset(){editing=null;form.reset();document.getElementById('editor-heading').textContent='Lägg till information'}
+document.getElementById('cancel').onclick=reset;
+form.onsubmit=async ev=>{ev.preventDefault();if(!admin)return;const payload={};for(const k of ['category','title','details','phone'])payload[k]=form.elements[k].value.trim();if(!payload.title)return;if(payload.phone&&!safePhone(payload.phone)){message('Ogiltigt telefonnummer.');return}if(/lösenord|password|pinkod|pin-kod|larmkod|kassakod/i.test(payload.title+' '+payload.details)){message('Lagra inte koder eller lösenord här.');return}
+document.getElementById('save').disabled=true;try{const {user}=await requireStaff();payload.updated_by=user.id;payload.updated_at=new Date().toISOString();const q=editing?db.from('staff_information').update(payload).eq('id',editing):db.from('staff_information').insert(payload);const {error}=await q;if(error)throw error;reset();await load();message('Informationen sparad.')}catch(e){message('Kunde inte spara: '+e.message)}finally{document.getElementById('save').disabled=false}};
+async function start(){try{const {staff}=await requireStaff();admin=staff.role==='admin';box.hidden=!admin;await load();message('')}catch(e){message('Kunde inte hämta informationen. Kontrollera inloggningen.')}}start();
+window.addEventListener('focus',()=>load().catch(console.error));
+</script><script defer src="../i18n.js?v=9"></script><script type="module" src="../auth-gate.js?v=1"></script></body></html>
