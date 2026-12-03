@@ -1,0 +1,134 @@
+import {db, requireStaff, loginNotice} from '../prep-sync.js';
+const el = id => document.getElementById(id);
+const form = el('order-form');
+const fields = form.elements;
+const date = new URLSearchParams(location.search).get('date');
+const key = value => value.trim().toLocaleLowerCase('sv-SE');
+const compare = (a,b) => a.localeCompare(b,'sv');
+const recipes = new Map([
+  ['pesto',['Basilika','Parmesan','Olivolja','Vitlök','Citron','Salt']],
+  ['mornay på svensk cheddar',['Mjölk','Smör','Mjöl (Tipo 0)','Cheddar','Pickle juice','Salt']],
+  ['fior',['Fior di latte']], ['tomatsås',['Tomatburkar']]
+]);
+let catalog = new Map(), lines = [], suggestions = [], editing = null, busy = false;
+function button(label, action) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = label; b.onclick = action; return b;
+}
+function options(id, values) {
+  el(id).replaceChildren(...Array.from(new Set(values)).sort(compare).map(value => new Option(value,value)));
+}
+function render() {
+  const grouped = groupLines(lines);
+  const rows = el('rows'); rows.replaceChildren();
+  if (!lines.length) rows.textContent = 'Inga varor tillagda ännu.';
+  for (const supplier of [...grouped.keys()].sort(compare)) {
+    const items = grouped.get(supplier);
+    const heading = document.createElement('h3'); heading.textContent = items[0].supplier;
+    const ul = document.createElement('ul');
+    for (const row of items.sort((a,b) => compare(a.product,b.product))) {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.textContent = row.product + ' · ' + Number(row.quantity).toLocaleString('sv-SE',{maximumFractionDigits:6}) + ' ' + row.unit;
+      li.append(name,button('Ändra',() => openProduct(row.product)),button('Ta bort',() => remove(row))); ul.append(li);
+    }
+    rows.append(heading,ul);
+  }
+  const available = suggestions.filter(name => !lines.some(row => row.product_key === key(name)));
+  el('suggestions').replaceChildren(...available.map(name => button(name,() => openProduct(name))));
+  if (!available.length) el('suggestions').textContent = 'Inga fler förslag. Du kan lägga till andra varor nedan.';
+  options('products',[...catalog.values()].map(item => item.product).concat(suggestions));
+  options('suppliers',[...catalog.values(),...lines].map(item => item.supplier));
+}
+function groupLines(items) {
+  const groups = new Map();
+  for (const item of items) {
+    const id = key(item.supplier);
+    if (!groups.has(id)) groups.set(id,[]);
+    groups.get(id).push(item);
+  }
+  return groups;
+}
+async function refresh() {
+  const [products,order] = await Promise.all([
+    db.from('order_products').select('product_key,product,supplier'),
+    db.from('order_lines').select('*').eq('prep_date',date)
+  ]);
+  if (products.error || order.error) throw products.error || order.error;
+  catalog = new Map(products.data.map(item => [item.product_key,item]));
+  lines = order.data; render();
+}
+function supplierHint() {
+  const item = catalog.get(key(fields.product.value));
+  el('default-note').textContent = item ? 'Standardleverantör: ' + item.supplier + '. Ett annat val gäller bara denna lista om du inte kryssar i rutan.' : 'För en ny vara sparas den första leverantören som standard.';
+  el('default-label').hidden = !item;
+  el('default-label').style.display = item ? '' : 'none';
+}
+function reset() {
+  editing = null; form.reset(); fields.product.readOnly = false;
+  el('editor-title').textContent = 'Lägg till vara'; supplierHint();
+}
+function openProduct(name,focus=true) {
+  if (busy) return;
+  const row = lines.find(line => line.product_key === key(name));
+  editing = row || null;
+  fields.product.value = row?.product || name;
+  fields.product.readOnly = !!row;
+  fields.qty.value = row?.quantity ?? ''; fields.unit.value = row?.unit || '';
+  fields.supplier.value = row?.supplier || catalog.get(key(name))?.supplier || '';
+  fields.remember.checked = false; supplierHint();
+  el('editor-title').textContent = row ? 'Ändra vara' : 'Lägg till vara';
+  if (focus) fields.qty.focus();
+}
+fields.product.onchange = () => openProduct(fields.product.value.trim(),false);
+el('cancel').onclick = () => { if (!busy) reset(); };
+async function mutate(action) {
+  if (busy) return;
+  busy = true; el('workspace').inert = true;
+  let saved = false;
+  try {
+    await action(); saved = true; await refresh(); reset(); el('message').textContent = 'Beställningslistan är sparad.';
+  } catch (error) {
+    if (error.message?.includes('ORDER_CONFLICT')) {
+      await refresh(); reset(); el('message').textContent = 'En kollega har ändrat varan. Den senaste listan visas. Öppna varan igen.';
+    } else el('message').textContent = saved ? 'Sparat. Ladda om sidan för att se den aktuella listan.' : 'Kunde inte bekräfta ändringen. Kontrollera anslutningen och försök igen.';
+  } finally { busy = false; el('workspace').inert = false; }
+}
+form.onsubmit = event => {
+  event.preventDefault();
+  const product = fields.product.value.trim(), unit = fields.unit.value.trim(), supplier = fields.supplier.value.trim();
+  if (!product || !unit || !supplier) { el('message').textContent = 'Fyll i vara, enhet och leverantör.'; return; }
+  mutate(async () => {
+    const {error} = await db.rpc('save_order_line',{p_date:date,p_product:product,p_quantity:Number(fields.qty.value),p_unit:unit,p_supplier:supplier,p_default:fields.remember.checked,p_revision:editing?.revision || null});
+    if (error) throw error;
+  });
+};
+function remove(row) {
+  if (busy || !confirm('Ta bort ' + row.product + ' från beställningslistan?')) return;
+  mutate(async () => {
+    const {data,error} = await db.from('order_lines').delete().eq('prep_date',date).eq('product_key',row.product_key).eq('revision',row.revision).select('product_key');
+    if (error) throw error;
+    if (!data.length) throw Error('ORDER_CONFLICT');
+  });
+}
+async function boot() {
+  try {
+    await requireStaff();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) { el('message').textContent='Öppna beställningslistan från en publicerad prepplista.'; return; }
+    el('back').href = '../dagens-prepp/?date=' + date; el('date').textContent = date;
+    const {data,error} = await db.from('prep_lists').select('content').eq('prep_date',date).maybeSingle();
+    if (error) throw error;
+    if (!data?.content?.published) { el('message').textContent='Ingen publicerad prepplista för detta datum.'; return; }
+    const prep = data.content, names = [...(prep.selectedIngredients || [])];
+    for (const task of prep.tasks || []) {
+      const prepName = key(task.text || '').replace(/^(gör|bered|förbered|mixa)\s+/, '').split(/\s+[–-]\s+/)[0];
+      if (prepName === 'mornay') names.push('Mornay på svensk cheddar');
+      else if (recipes.has(prepName)) names.push(prepName);
+      if (task.id === 'tomatsas') names.push('Tomatsås');
+      if (task.id?.startsWith('ingredient-')) names.push(task.id.slice(11));
+    }
+    suggestions = [...new Set(names.flatMap(name => recipes.get(key(name)) || [name]))].sort(compare);
+    await refresh(); reset(); el('workspace').hidden = false; el('message').textContent = '';
+  } catch (error) { el('message').textContent = loginNotice(error); }
+}
+boot();
