@@ -1,4 +1,4 @@
-import {db, requireStaff, loginNotice} from '../prep-sync.js';
+import {db, setChecked, requireStaff, loginNotice} from '../prep-sync.js';
 const el = id => document.getElementById(id);
 const form = el('order-form');
 const fields = form.elements;
@@ -18,7 +18,34 @@ function button(label, action) {
 function options(id, values) {
   el(id).replaceChildren(...Array.from(new Set(values)).sort(compare).map(value => new Option(value,value)));
 }
+const staples = ['Mjöl (Tipo 0)','Mjöl Tipo 1','Enkorn','Flingsalt','Olivolja','Glutenfri deg'];
+const checkId = name => 'order-stock:' + key(name);
+let stockChecks = new Set();
+function renderStock() {
+  const box = el('stock');
+  box.replaceChildren();
+  let remaining = 0;
+  for (const product of staples) {
+    const row = document.createElement('div');
+    const label = document.createElement('strong');
+    label.textContent = product;
+    row.append(label);
+    const ordered = lines.find(line => line.product_key === key(product));
+    const enough = stockChecks.has(checkId(product));
+    if (ordered) {
+      row.append(button('På listan · ' + ordered.quantity + ' ' + ordered.unit, () => openProduct(product)));
+    } else {
+      if (!enough) remaining++;
+      const toggle = button(enough ? 'Finns hemma ✓' : 'Finns hemma', () => mutate(() => setChecked(date,checkId(product),!enough)));
+      toggle.setAttribute('aria-pressed',String(enough));
+      row.append(toggle,button('Beställ',() => openProduct(product)));
+    }
+    box.append(row);
+  }
+  el('stock-count').textContent = remaining ? remaining + ' av ' + staples.length + ' basvaror kvar att kontrollera.' : 'Alla basvaror är kontrollerade.';
+}
 function render() {
+  renderStock();
   const grouped = groupLines(lines);
   const rows = el('rows'); rows.replaceChildren();
   if (!lines.length) rows.textContent = 'Inga varor tillagda ännu.';
@@ -34,7 +61,7 @@ function render() {
     }
     rows.append(heading,ul);
   }
-  const available = suggestions.filter(name => !lines.some(row => row.product_key === key(name)));
+  const available = suggestions.filter(name => !staples.includes(name) && !lines.some(row => row.product_key === key(name)));
   el('suggestions').replaceChildren(...available.map(name => button(name,() => openProduct(name))));
   if (!available.length) el('suggestions').textContent = 'Inga fler förslag. Du kan lägga till andra varor nedan.';
   options('products',[...catalog.values()].map(item => item.product).concat(suggestions));
@@ -50,11 +77,13 @@ function groupLines(items) {
   return groups;
 }
 async function refresh() {
-  const [products,order] = await Promise.all([
+  const [products,order,checks] = await Promise.all([
     db.from('order_products').select('product_key,product,supplier'),
-    db.from('order_lines').select('*').eq('prep_date',date)
+    db.from('order_lines').select('*').eq('prep_date',date),
+    db.from('prep_checks').select('task_id').eq('prep_date',date).in('task_id',staples.map(checkId)).eq('completed',true)
   ]);
-  if (products.error || order.error) throw products.error || order.error;
+  if (products.error || order.error || checks.error) throw products.error || order.error || checks.error;
+  stockChecks = new Set(checks.data.map(row => row.task_id));
   catalog = new Map(products.data.map(item => [item.product_key,item]));
   lines = order.data; render();
 }
