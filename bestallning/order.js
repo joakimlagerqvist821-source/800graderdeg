@@ -92,7 +92,7 @@ function groupLines(items) {
 }
 async function refresh() {
   const [products,order,checks] = await Promise.all([
-    db.from('order_products').select('product_key,product,supplier'),
+    db.from('order_products').select('product_key,product,supplier,unit'),
     db.from('order_lines').select('*').eq('prep_date',date),
     db.from('prep_checks').select('task_id').eq('prep_date',date).in('task_id',staples.map(checkId)).eq('completed',true)
   ]);
@@ -103,11 +103,21 @@ async function refresh() {
 }
 function supplierHint() {
   const item = catalog.get(key(fields.product.value));
-  el('default-note').textContent = item ? 'Standardleverantör: ' + item.supplier + '. Ett annat val gäller bara denna lista om du inte kryssar i rutan.' : 'För en ny vara sparas den första leverantören som standard.';
+  el('default-note').textContent = item ? 'Ändringar gäller denna beställning. Kryssa i rutan för att använda dem nästa gång.' : 'För en ny vara sparas enhet och leverantör som standard.';
   el('default-label').hidden = !item;
   el('default-label').style.display = item ? '' : 'none';
 }
+function showChoices(compact) {
+  el('choice-fields').hidden = compact;
+  el('order-choice').hidden = !compact;
+  el('choice-summary').textContent = fields.unit.value + ' · ' + fields.supplier.value;
+}
+el('edit-choice').onclick = () => {
+  showChoices(false);
+  fields.unit.focus();
+};
 function reset() {
+  showChoices(false);
   editing = null; form.reset(); fields.product.readOnly = false;
   el('editor-title').textContent = 'Lägg till vara'; supplierHint();
 }
@@ -117,9 +127,10 @@ function openProduct(name,focus=true) {
   editing = row || null;
   fields.product.value = row?.product || name;
   fields.product.readOnly = !!row;
-  fields.qty.value = row?.quantity ?? ''; fields.unit.value = row?.unit || '';
+  fields.qty.value = row?.quantity ?? ''; fields.unit.value = row?.unit || catalog.get(key(name))?.unit || '';
   fields.supplier.value = row?.supplier || catalog.get(key(name))?.supplier || '';
   fields.remember.checked = false; supplierHint();
+  showChoices(Boolean(fields.unit.value && fields.supplier.value));
   el('editor-title').textContent = row ? 'Ändra vara' : 'Lägg till vara';
   if (focus) fields.qty.focus();
 }
