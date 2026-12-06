@@ -21,6 +21,19 @@ function options(id, values) {
 const staples = ['Mjöl (Tipo 0)','Mjöl Tipo 1','Enkorn','Flingsalt','Olivolja','Glutenfri deg'];
 const checkId = name => 'order-stock:' + key(name);
 let stockChecks = new Set();
+function showStep(stock, focus = false) {
+  el('stock-step').hidden = !stock;
+  el('prep-step').hidden = stock;
+  el('next').hidden = stock;
+  if (focus) el(stock ? 'stock-heading' : 'prep-heading').focus();
+}
+function navigateStep(stock) {
+  location.hash = stock ? 'basvaror' : 'orderlista';
+}
+el('next').onclick = () => navigateStep(true);
+el('prev').onclick = () => navigateStep(false);
+window.addEventListener('hashchange', () => showStep(location.hash === '#basvaror', true));
+showStep(location.hash === '#basvaror');
 function renderStock() {
   const box = el('stock');
   box.replaceChildren();
@@ -61,7 +74,7 @@ function render() {
     }
     rows.append(heading,ul);
   }
-  const available = suggestions.filter(name => !staples.includes(name) && !lines.some(row => row.product_key === key(name)));
+  const available = suggestions.filter(name => !lines.some(row => row.product_key === key(name)));
   el('suggestions').replaceChildren(...available.map(name => button(name,() => openProduct(name))));
   if (!available.length) el('suggestions').textContent = 'Inga fler förslag. Du kan lägga till andra varor nedan.';
   options('products',[...catalog.values()].map(item => item.product).concat(suggestions));
