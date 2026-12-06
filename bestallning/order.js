@@ -25,6 +25,7 @@ function showStep(stock, focus = false) {
   el('stock-step').hidden = !stock;
   el('prep-step').hidden = stock;
   el('next').hidden = stock;
+  el('finish').hidden = !stock;
   if (focus) el(stock ? 'stock-heading' : 'prep-heading').focus();
 }
 function navigateStep(stock) {
@@ -129,21 +130,46 @@ async function mutate(action) {
   busy = true; el('workspace').inert = true;
   let saved = false;
   try {
-    await action(); saved = true; await refresh(); reset(); el('message').textContent = 'Beställningslistan är sparad.';
+    await action(); saved = true; await refresh(); reset(); el('message').textContent = 'Varan är sparad.'; return true;
   } catch (error) {
     if (error.message?.includes('ORDER_CONFLICT')) {
       await refresh(); reset(); el('message').textContent = 'En kollega har ändrat varan. Den senaste listan visas. Öppna varan igen.';
     } else el('message').textContent = saved ? 'Sparat. Ladda om sidan för att se den aktuella listan.' : 'Kunde inte bekräfta ändringen. Kontrollera anslutningen och försök igen.';
   } finally { busy = false; el('workspace').inert = false; }
 }
-form.onsubmit = event => {
+let finishing = false;
+el('finish').onclick = async () => {
+  if (busy) return;
+  if (Array.from(form.querySelectorAll('input:not([type=checkbox])')).some(input => input.value.trim())) {
+    finishing = true;
+    form.requestSubmit();
+    finishing = false;
+    return;
+  }
+  await finishOrder();
+};
+async function finishOrder() {
+  busy = true;
+  el('workspace').inert = true;
+  try {
+    const {error} = await db.rpc('save_order_summary',{p_date:date});
+    if (error) throw error;
+    location.assign('sparad.html?date=' + encodeURIComponent(date));
+  } catch {
+    el('message').textContent = 'Kunde inte spara beställningslistan. Försök igen.';
+    el('message').scrollIntoView();
+  } finally { busy = false; el('workspace').inert = false; }
+}
+form.onsubmit = async event => {
+  const closeAfterSave = finishing;
   event.preventDefault();
   const product = fields.product.value.trim(), unit = fields.unit.value.trim(), supplier = fields.supplier.value.trim();
   if (!product || !unit || !supplier) { el('message').textContent = 'Fyll i vara, enhet och leverantör.'; return; }
-  mutate(async () => {
+  const success = await mutate(async () => {
     const {error} = await db.rpc('save_order_line',{p_date:date,p_product:product,p_quantity:Number(fields.qty.value),p_unit:unit,p_supplier:supplier,p_default:fields.remember.checked,p_revision:editing?.revision || null});
     if (error) throw error;
   });
+  if (success && closeAfterSave) await finishOrder();
 };
 function remove(row) {
   if (busy || !confirm('Ta bort ' + row.product + ' från beställningslistan?')) return;
