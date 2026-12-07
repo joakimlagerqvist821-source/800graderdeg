@@ -24,7 +24,7 @@ let stockChecks = new Set();
 function showStep(stock, focus = false) {
   el('stock-step').hidden = !stock;
   el('prep-step').hidden = stock;
-  el('next').hidden = stock;
+  el('step-label').textContent=stock?'Steg 2 av 3 · Kontrollera basvaror':'Steg 1 av 3 · Orderlista från preppen';el('remaining').hidden=!stock;el('next').hidden = stock;
   el('finish').hidden = !stock;
   if (focus) el(stock ? 'stock-heading' : 'prep-heading').focus();
 }
@@ -56,6 +56,7 @@ function renderStock() {
     }
     box.append(row);
   }
+  el('remaining').textContent=remaining+' basvaror kvar att kontrollera';
   el('stock-count').textContent = remaining ? remaining + ' av ' + staples.length + ' basvaror kvar att kontrollera.' : 'Alla basvaror är kontrollerade.';
 }
 function render() {
