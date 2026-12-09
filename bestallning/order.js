@@ -6,6 +6,7 @@ const date = new URLSearchParams(location.search).get('date');
 const key = value => value.trim().toLocaleLowerCase('sv-SE');
 const compare = (a,b) => a.localeCompare(b,'sv');
 const recipes = new Map([
+  ['nduja honung',['Honung','Röd chili','Nduja']],
   ['pesto',['Basilika','Parmesan','Olivolja','Vitlök','Citron','Salt']],
   ['mornay på svensk cheddar',['Mjölk','Smör','Mjöl (Tipo 0)','Cheddar','Pickle juice','Salt']],
   ['fior',['Fior di latte']], ['tomatsås',['Tomatburkar']]
