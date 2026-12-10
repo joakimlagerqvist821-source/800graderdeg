@@ -11,7 +11,20 @@ const recipes = new Map([
   ['mornay på svensk cheddar',['Mjölk','Smör','Mjöl (Tipo 0)','Cheddar','Pickle juice','Salt']],
   ['fior',['Fior di latte']], ['tomatsås',['Tomatburkar']]
 ]);
-let catalog = new Map(), lines = [], suggestions = [], editing = null, busy = false;
+let catalog = new Map(), aliases = new Map(), lines = [], suggestions = [], editing = null, busy = false;
+function catalogProduct(name) {
+  return aliases.get(key(name)) || catalog.get(key(name));
+}
+function findOrder(name) {
+  const item = catalogProduct(name);
+  return lines.find(line => line.product_key === key(name))
+    || lines.find(line => item && (line.product_key === item.product_key
+      || (item.aliases || []).some(alias => key(alias) === line.product_key)));
+}
+const packageNote = document.createElement('p');
+packageNote.className = 'small';
+packageNote.setAttribute('aria-live','polite');
+fields.product.closest('label').after(packageNote);
 function button(label, action) {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = label; b.onclick = action; return b;
@@ -45,7 +58,7 @@ function renderStock() {
     const label = document.createElement('strong');
     label.textContent = product;
     row.append(label);
-    const ordered = lines.find(line => line.product_key === key(product));
+    const ordered = findOrder(product);
     const enough = stockChecks.has(checkId(product));
     if (ordered) {
       row.append(button('På listan · ' + ordered.quantity + ' ' + ordered.unit, () => openProduct(product)));
@@ -77,10 +90,10 @@ function render() {
     }
     rows.append(heading,ul);
   }
-  const available = suggestions.filter(name => !lines.some(row => row.product_key === key(name)));
+  const available = suggestions.filter(name => !findOrder(name));
   el('suggestions').replaceChildren(...available.map(name => button(name,() => openProduct(name))));
   if (!available.length) el('suggestions').textContent = 'Inga fler förslag. Du kan lägga till andra varor nedan.';
-  options('products',[...catalog.values()].map(item => item.product).concat(suggestions));
+  options('products',[...catalog.values()].filter(item => !aliases.has(item.product_key)).map(item => item.product).concat(suggestions.map(name => catalogProduct(name)?.product || name)));
   options('suppliers',[...catalog.values(),...lines].map(item => item.supplier));
 }
 function groupLines(items) {
@@ -94,17 +107,20 @@ function groupLines(items) {
 }
 async function refresh() {
   const [products,order,checks] = await Promise.all([
-    db.from('order_products').select('product_key,product,supplier,unit'),
+    db.from('order_products').select('product_key,product,supplier,unit,supplier_product_id,package_description,aliases'),
     db.from('order_lines').select('*').eq('prep_date',date),
     db.from('prep_checks').select('task_id').eq('prep_date',date).in('task_id',staples.map(checkId)).eq('completed',true)
   ]);
   if (products.error || order.error || checks.error) throw products.error || order.error || checks.error;
   stockChecks = new Set(checks.data.map(row => row.task_id));
   catalog = new Map(products.data.map(item => [item.product_key,item]));
+  aliases = new Map();
+  for (const item of products.data) for (const alias of item.aliases || []) aliases.set(key(alias),item);
   lines = order.data; render();
 }
 function supplierHint() {
   const item = catalog.get(key(fields.product.value));
+  packageNote.textContent = item?.package_description || '';
   el('default-note').textContent = item ? 'Ändringar gäller denna beställning. Kryssa i rutan för att använda dem nästa gång.' : 'För en ny vara sparas enhet och leverantör som standard.';
   el('default-label').hidden = !item;
   el('default-label').style.display = item ? '' : 'none';
@@ -125,12 +141,13 @@ function reset() {
 }
 function openProduct(name,focus=true) {
   if (busy) return;
-  const row = lines.find(line => line.product_key === key(name));
+  const item = catalogProduct(name);
+  const row = findOrder(name);
   editing = row || null;
-  fields.product.value = row?.product || name;
+  fields.product.value = row?.product || item?.product || name;
   fields.product.readOnly = !!row;
-  fields.qty.value = row?.quantity ?? ''; fields.unit.value = row?.unit || catalog.get(key(name))?.unit || '';
-  fields.supplier.value = row?.supplier || catalog.get(key(name))?.supplier || '';
+  fields.qty.value = row?.quantity ?? ''; fields.unit.value = row?.unit || item?.unit || '';
+  fields.supplier.value = row?.supplier || item?.supplier || '';
   fields.remember.checked = false; supplierHint();
   showChoices(Boolean(fields.unit.value && fields.supplier.value));
   el('editor-title').textContent = row ? 'Ändra vara' : 'Lägg till vara';
@@ -166,7 +183,7 @@ async function finishOrder() {
   el('workspace').inert = true;
   try {
     await refresh();
-    const unchecked = staples.filter(product => !stockChecks.has(checkId(product)) && !lines.some(line => line.product_key === key(product)));
+    const unchecked = staples.filter(product => !stockChecks.has(checkId(product)) && !findOrder(product));
     if (unchecked.length && !confirm(unchecked.length + ' av ' + staples.length + ' basvaror är inte kontrollerade.\n\n' + unchecked.join(', ') + '\n\nVill du spara beställningen ändå?')) return;
     const {error} = await db.rpc('save_order_summary',{p_date:date});
     if (error) throw error;
