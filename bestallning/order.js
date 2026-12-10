@@ -165,6 +165,9 @@ async function finishOrder() {
   busy = true;
   el('workspace').inert = true;
   try {
+    await refresh();
+    const unchecked = staples.filter(product => !stockChecks.has(checkId(product)) && !lines.some(line => line.product_key === key(product)));
+    if (unchecked.length && !confirm(unchecked.length + ' av ' + staples.length + ' basvaror är inte kontrollerade.\n\n' + unchecked.join(', ') + '\n\nVill du spara beställningen ändå?')) return;
     const {error} = await db.rpc('save_order_summary',{p_date:date});
     if (error) throw error;
     location.assign('sparad.html?date=' + encodeURIComponent(date));
