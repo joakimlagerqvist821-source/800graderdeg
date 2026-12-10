@@ -21,7 +21,7 @@ export async function fetchLists(){
 export async function saveList(date,list){
  if(!signedInUser)await requireStaff();
  const content={...list};delete content.completed;delete content.date;
- const {error}=await db.from('prep_lists').upsert({prep_date:date,content,updated_at:new Date().toISOString(),updated_by:signedInUser.id},{onConflict:'prep_date'});
+ const {error}=await db.rpc('save_prep_list',{p_date:date,p_content:content});
  if(error)throw error;
 }
 export async function setChecked(date,id,completed){
@@ -49,4 +49,10 @@ export async function updateActivePizzaIds(ids){
    throw new Error('Ogiltigt pizzaval.');
  const {error:saveError}=await db.from('kitchen_settings').update({value:ids,updated_at:new Date().toISOString(),updated_by:signedInUser.id}).eq('id','active_pizzas');
  if(saveError)throw saveError;
+}
+
+export async function fetchDraft(date){
+ const {data,error}=await db.from('prep_lists').select('draft_content').eq('prep_date',date).maybeSingle();
+ if(error)throw error;
+ return data?.draft_content || null;
 }
