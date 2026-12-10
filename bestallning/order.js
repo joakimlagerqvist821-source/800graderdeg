@@ -29,8 +29,15 @@ function button(label, action) {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = label; b.onclick = action; return b;
 }
+let frequency = new Map(), history = [];
+const productKey = name => catalogProduct(name)?.product_key || key(name);
+const productCompare = (a,b) => (frequency.get(productKey(b)) || 0) - (frequency.get(productKey(a)) || 0) || compare(a,b);
+const frequent = document.createElement('div');
+frequent.className = 'suggestions';
+frequent.setAttribute('aria-label','Vanligaste varorna');
+form.before(frequent);
 function options(id, values) {
-  el(id).replaceChildren(...Array.from(new Set(values)).sort(compare).map(value => new Option(value,value)));
+  el(id).replaceChildren(...Array.from(new Set(values)).sort(id === 'products' ? productCompare : compare).map(value => new Option(value,value)));
 }
 const staples = ['Mjöl (Tipo 0)','Mjöl Tipo 1','Enkorn','Flingsalt','Olivolja','Glutenfri deg'];
 const checkId = name => 'order-stock:' + key(name);
@@ -90,7 +97,10 @@ function render() {
     }
     rows.append(heading,ul);
   }
-  const available = suggestions.filter(name => !findOrder(name));
+  const available = suggestions.filter(name => !findOrder(name)).sort(productCompare);
+  const common = [...catalog.values()].filter(item => !aliases.has(item.product_key) && frequency.has(item.product_key)).sort((a,b) => productCompare(a.product,b.product)).slice(0,6);
+  frequent.replaceChildren(...common.map(item => button((item.aliases?.[0] || item.product), () => openProduct(item.product))));
+  frequent.hidden = !common.length;
   el('suggestions').replaceChildren(...available.map(name => button(name,() => openProduct(name))));
   if (!available.length) el('suggestions').textContent = 'Inga fler förslag. Du kan lägga till andra varor nedan.';
   options('products',[...catalog.values()].filter(item => !aliases.has(item.product_key)).map(item => item.product).concat(suggestions.map(name => catalogProduct(name)?.product || name)));
@@ -116,6 +126,14 @@ async function refresh() {
   catalog = new Map(products.data.map(item => [item.product_key,item]));
   aliases = new Map();
   for (const item of products.data) for (const alias of item.aliases || []) aliases.set(key(alias),item);
+  frequency = new Map();
+  const seen = new Set();
+  for (const row of history) {
+    const id = productKey(row.product_key), occurrence = row.prep_date + ':' + id;
+    if (seen.has(occurrence)) continue;
+    seen.add(occurrence);
+    frequency.set(id,(frequency.get(id) || 0) + 1);
+  }
   lines = order.data; render();
 }
 function supplierHint() {
@@ -229,6 +247,9 @@ async function boot() {
       if (task.id?.startsWith('ingredient-')) names.push(task.id.slice(11));
     }
     suggestions = [...new Set(names.flatMap(name => recipes.get(key(name)) || [name]))].sort(compare);
+    // Count order occasions, not quantities: kilos and pieces are not comparable.
+    const usage = await db.from('order_lines').select('product_key,prep_date').lt('prep_date',date).order('prep_date',{ascending:false}).order('product_key').limit(1000);
+    history = usage.error ? [] : usage.data;
     await refresh(); reset(); el('workspace').hidden = false; el('message').textContent = '';
   } catch (error) { el('message').textContent = loginNotice(error); }
 }
